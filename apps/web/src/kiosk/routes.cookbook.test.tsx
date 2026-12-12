@@ -1,54 +1,56 @@
+import { Suspense } from 'react'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Outlet } from 'react-router'
+
+// The real route table, so a Cookbook path added without the Mealie gate is caught.
+const mealieState = { connected: true, hasShoppingList: true, loading: false, refresh: () => {} }
+vi.mock('../lib/mealie-context', () => ({ useMealie: () => mealieState }))
+vi.mock('../lib/api', async (orig) => ({
+  ...(await orig<typeof import('../lib/api')>()),
+  useHousehold: () => ({ household: { timezone: 'UTC', weekStart: 'sunday', settings: {} } }),
+}))
+vi.mock('./KioskLayout', () => ({
+  KioskLayout: () => (
+    <Suspense fallback={null}>
+      <Outlet />
+    </Suspense>
+  ),
+}))
+vi.mock('./Meals', () => ({ Meals: () => <div>meals-home</div> }))
+vi.mock('./Cookbook', () => ({ Cookbook: () => <div>cookbook-home</div> }))
+vi.mock('./CookbookBrowse', () => ({ CookbookBrowse: () => <div>cookbook-browse</div> }))
+vi.mock('./ToTry', () => ({ ToTry: () => <div>to-try</div> }))
+
 import { KioskRoutes } from './routes'
 
-// The Cookbook home and its browse grid are real routes under the meals module, so a
-// pasted link or a refresh lands on them.
-function mockApi() {
-  globalThis.fetch = vi.fn(async (url: string) => {
-    const u = String(url)
-    if (u.includes('/api/household')) {
-      return {
-        ok: true,
-        json: async () => ({
-          provisioned: true,
-          household: { id: 'h', name: 'Home', timezone: 'UTC', weekStart: 'sunday', settings: { modules: { meals: true } } },
-          person: { id: 'me', name: 'Kevin', memberType: 'adult', isAdmin: true, capabilities: [] },
-        }),
-      }
-    }
-    if (u.includes('/api/cookbook/home')) {
-      return { ok: true, json: async () => ({ today: '2026-12-02', hero: null, rows: [{ key: 'to_try', kind: 'shelf', title: 'To try', rule: null, collectionId: null, count: 0, items: [] }], rowOptions: [] }) }
-    }
-    if (u.includes('/api/cookbook/browse') && u.includes('to_try')) {
-      return { ok: true, json: async () => ({ set: 'shelf:to_try', label: 'Smart shelf', title: 'To try', rule: null, collectionId: null, count: 0, items: [] }) }
-    }
-    if (u.includes('/api/cookbook/browse')) {
-      return { ok: true, json: async () => ({ set: 'meals', label: 'Browse', title: 'All meals', rule: null, collectionId: null, count: 0, items: [] }) }
-    }
-    return { ok: true, json: async () => ({ recipes: [], items: [], persons: [], events: [], entries: [], lists: [], meals: [] }) }
-  }) as unknown as typeof fetch
-}
+const at = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <KioskRoutes />
+    </MemoryRouter>,
+  )
 
-const renderAt = (path: string) => render(<MemoryRouter initialEntries={[path]}><KioskRoutes /></MemoryRouter>)
+const COOKBOOK = [
+  ['/meals/cookbook', 'cookbook-home'],
+  ['/meals/cookbook/browse?set=recipes', 'cookbook-browse'],
+  ['/meals/cookbook/to-try', 'to-try'],
+] as const
 
-describe('Cookbook routes', () => {
-  it('serves the Cookbook home at /meals/cookbook', async () => {
-    mockApi()
-    renderAt('/meals/cookbook')
-    expect(await screen.findByRole('group', { name: 'Plan or Cookbook' })).toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Cookbook' })).toBeInTheDocument()
+describe('Cookbook routes behind Mealie', () => {
+  beforeEach(() => {
+    mealieState.connected = true
+    mealieState.loading = false
   })
 
-  it('serves the browse grid at /meals/cookbook/browse', async () => {
-    mockApi()
-    renderAt('/meals/cookbook/browse?set=meals')
-    expect(await screen.findByRole('heading', { level: 1, name: /All meals/ })).toBeInTheDocument()
+  it.each(COOKBOOK)('%s sends you to Meals while Mealie is connected', async (path, screenText) => {
+    at(path)
+    expect(await screen.findByText('meals-home')).toBeTruthy()
+    expect(screen.queryByText(screenText)).toBeNull()
   })
 
-  it('serves the To try screen at /meals/cookbook/to-try', async () => {
-    mockApi()
-    renderAt('/meals/cookbook/to-try')
-    expect(await screen.findByRole('heading', { level: 1, name: 'To try' })).toBeInTheDocument()
+  it.each(COOKBOOK)('%s opens the Cookbook without Mealie', async (path, screenText) => {
+    mealieState.connected = false
+    at(path)
+    expect(await screen.findByText(screenText)).toBeTruthy()
   })
 })

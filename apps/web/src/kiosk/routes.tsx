@@ -53,7 +53,7 @@ function ModuleGate({ module }: { module: ModuleKey | ModuleKey[] }) {
   return <Outlet />
 }
 
-// Built-in recipe/builder screens have no data while Mealie owns recipes, so send them home.
+// Built-in recipe, builder and Cookbook screens have no data while Mealie owns recipes, so send them home.
 export function NotWhenMealie({ children }: { children: ReactNode }) {
   const { connected, loading } = useMealie()
   if (loading) return null
@@ -89,9 +89,9 @@ export function KioskRoutes() {
         <Route element={<ModuleGate module="meals" />}>
           <Route path="meals" element={<Meals />} />
           <Route path="meals/mealie/:slug" element={<MealieRecipe />} />
-          <Route path="meals/cookbook" element={<Cookbook />} />
-          <Route path="meals/cookbook/browse" element={<CookbookBrowse />} />
-          <Route path="meals/cookbook/to-try" element={<ToTry />} />
+          <Route path="meals/cookbook" element={<NotWhenMealie><Cookbook /></NotWhenMealie>} />
+          <Route path="meals/cookbook/browse" element={<NotWhenMealie><CookbookBrowse /></NotWhenMealie>} />
+          <Route path="meals/cookbook/to-try" element={<NotWhenMealie><ToTry /></NotWhenMealie>} />
           <Route path="meals/recipes" element={<NotWhenMealie><RecipesLibrary /></NotWhenMealie>} />
           {/* Meal Builder. /meals/build starts an empty plate; /meals/build/:id edits
               an existing one. Gated with the rest of meals — a plate is meaningless
