@@ -8,6 +8,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from './helpers/pg'
 import jwt from 'jsonwebtoken'
 import { runMigrations } from '../src/migrate'
+import { zonedToUtc } from '../src/modules/capture/tz'
 
 const SECRET = 'waffled-local-dev-secret-change-me'
 
@@ -43,16 +44,10 @@ const json = (r: { body: string }) => JSON.parse(r.body)
 const addDays = (iso: string, n: number): string =>
   new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10)
 
-// The household is America/Chicago; spelling the offset out keeps a fixture on the day it
-// says it is on however the test machine is set. The offset is read for that day (noon,
-// clear of the 2am DST switch) because a fixed -05:00 is only right in summer.
-const chicagoOffset = (day: string): string => {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', timeZoneName: 'longOffset' })
-    .formatToParts(new Date(`${day}T12:00:00Z`))
-    .find((p) => p.type === 'timeZoneName')!.value
-  return name.replace('GMT', '')
-}
-const at = (day: string, time: string) => `${day}T${time}:00${chicagoOffset(day)}`
+// The household is America/Chicago. Resolve each wall-clock time in that zone (a fixed
+// offset is wrong for half the year), so a fixture stays on the day it says it is on
+// however the test machine is set.
+const at = (day: string, time: string) => zonedToUtc(`${day}T${time}`, 'America/Chicago')
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const titles = (events: any[]) => events.map((e: { title: string }) => e.title)

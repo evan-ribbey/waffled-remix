@@ -55,18 +55,25 @@ function stampServiceWorkerPlugin(): Plugin {
 // proto so the api can build correct absolute URLs (OIDC redirect_uri, the
 // "Back to Waffled" links) — otherwise it only sees its own :3000 address and SSO
 // callbacks point at the wrong place.
-const apiProxy: Record<string, ProxyOptions> = {
-  '/api': {
-    target: 'http://localhost:3000',
-    changeOrigin: false,
-    configure: (proxy) => {
-      proxy.on('proxyReq', (proxyReq, req) => {
-        if (req.headers.host) proxyReq.setHeader('x-forwarded-host', req.headers.host)
-        const encrypted = (req.socket as { encrypted?: boolean }).encrypted
-        proxyReq.setHeader('x-forwarded-proto', encrypted ? 'https' : 'http')
-      })
-    },
+const toApi: ProxyOptions = {
+  target: 'http://localhost:3000',
+  changeOrigin: false,
+  configure: (proxy) => {
+    proxy.on('proxyReq', (proxyReq, req) => {
+      if (req.headers.host) proxyReq.setHeader('x-forwarded-host', req.headers.host)
+      const encrypted = (req.socket as { encrypted?: boolean }).encrypted
+      proxyReq.setHeader('x-forwarded-proto', encrypted ? 'https' : 'http')
+    })
   },
+}
+
+const apiProxy: Record<string, ProxyOptions> = {
+  '/api': toApi,
+  // The MCP endpoint for AI agents lives outside /api. A `^` key is a RegExp to Vite, so
+  // this matches /mcp and /mcp/… but not a sibling like /mcpanything.
+  '^/mcp(/|$)': toApi,
+  // OAuth discovery for MCP connectors (the rest of OAuth is under /api).
+  '^/\\.well-known/oauth-': toApi,
   // The api serves uploaded media (/media/*); without this proxy the dev server
   // returns index.html for /media URLs and uploaded images render broken.
   '/media': {

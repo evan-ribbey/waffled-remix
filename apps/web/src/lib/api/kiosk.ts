@@ -108,6 +108,7 @@ export const kioskApi = {
   },
 
   async heartbeat(): Promise<void> {
+    // Liveness ping on a timer; a missed beat is retried by the next one.
     await deviceFetch('/api/kiosk/heartbeat', { method: 'POST' }).catch(() => {})
   },
 

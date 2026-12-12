@@ -7,6 +7,8 @@ import { TrackersPanel } from './components/TrackersPanel'
 import { ChoreApprovalsCard, ChoreProofModal } from './components/Approvals'
 import { choresApi, usePersons, useHousehold, can, useDayInstances, useAwaitingChores, useCurrencies, localToday, uploadImage, type ChoreInstance } from '../lib/api'
 import { rewardsEnabled, moduleEnabled } from '../lib/modules'
+import { reportFailure } from './components/Toast'
+import { avTint } from './components/Avatar'
 
 // Shift a YYYY-MM-DD by N days (local), and describe a day relative to today.
 function shiftDate(d: string, days: number): string {
@@ -133,6 +135,7 @@ function ChoresTasks({ tab: tabState, setTab, trackersOn }: { tab: TasksTab; set
   // else needs chore.manage (carved-out server-side, gated here to avoid the 403).
   const canAssignOthers = can(person, 'chore.manage')
   const canApprove = can(person, 'chore.approve')
+  // Claiming for someone else also needs chore.manage, so the claim picker narrows to you.
   const cur = useCurrencies()
   const awaiting = useAwaitingChores()
   const groups = buildColumns(instances, persons)
@@ -200,8 +203,12 @@ function ChoresTasks({ tab: tabState, setTab, trackersOn }: { tab: TasksTab; set
   // claim + complete in one motion (stars go to the picked person).
   async function claimAndComplete(instanceId: string, personId: string) {
     setClaimId(null)
-    await choresApi.claimInstance(instanceId, personId).catch(() => {})
-    await choresApi.completeInstance(instanceId).catch(() => {})
+    try {
+      await choresApi.claimInstance(instanceId, personId)
+      await choresApi.completeInstance(instanceId)
+    } catch (err) {
+      reportFailure(err, 'Couldn’t mark that chore done — try again.')
+    }
     refetch()
   }
 
@@ -237,11 +244,11 @@ function ChoresTasks({ tab: tabState, setTab, trackersOn }: { tab: TasksTab; set
     }
   }
   async function approve(instanceId: string) {
-    await choresApi.approveInstance(instanceId).catch(() => {})
+    await choresApi.approveInstance(instanceId).catch((err) => reportFailure(err, 'Couldn’t approve that chore — try again.'))
     refetch()
   }
   async function reject(instanceId: string) {
-    await choresApi.rejectInstance(instanceId).catch(() => {})
+    await choresApi.rejectInstance(instanceId).catch((err) => reportFailure(err, 'Couldn’t send that chore back — try again.'))
     refetch()
   }
 
@@ -317,7 +324,7 @@ function ChoresTasks({ tab: tabState, setTab, trackersOn }: { tab: TasksTab; set
                     </>
                   ) : (
                     <>
-                      <span className="chore-ava" style={{ background: `${g.color ?? '#A6A29B'}22` }}>{g.emoji ?? '🙂'}</span>
+                      <span className="chore-ava" style={{ background: avTint(g.color) }}>{g.emoji ?? '🙂'}</span>
                       {g.name}
                     </>
                   )}
@@ -397,7 +404,7 @@ function ChoresTasks({ tab: tabState, setTab, trackersOn }: { tab: TasksTab; set
                     {upForGrabs && picking && (
                       <div className="claim-pick" onClick={(e) => e.stopPropagation()}>
                         <span className="claim-pick-q">Who did it?</span>
-                        {persons.map((p) => (
+                        {persons.filter((p) => canAssignOthers || p.id === person?.id).map((p) => (
                           <button key={p.id} type="button" className="claim-p" title={`${p.name} did it`} onClick={() => (i.requiresPhoto ? startProof(i.id, p.id) : claimAndComplete(i.id, p.id))}>
                             {p.avatarEmoji ?? '🙂'}
                           </button>

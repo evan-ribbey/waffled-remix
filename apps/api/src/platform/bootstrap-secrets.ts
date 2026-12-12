@@ -1,3 +1,4 @@
+import { log } from './logger'
 import { loadOrCreateSecrets } from './secrets'
 
 /**
@@ -10,7 +11,7 @@ export function withSecrets(name: string, load: () => Promise<unknown>): void {
     .then(() => loadOrCreateSecrets(process.env.DATA_DIR ?? '/data', process.env))
     .then(load)
     .catch((err) => {
-      console.error(`${name}: ${err instanceof Error ? err.message : String(err)}`)
+      log.error(`${name}: ${err instanceof Error ? err.message : String(err)}`)
       process.exit(1)
     })
 }
