@@ -154,3 +154,21 @@ describe('static compression and validators', () => {
     expect(again.body.length).toBe(0)
   })
 })
+
+describe('security headers', () => {
+  const expectSecurityHeaders = (res: Response) => {
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    expect(res.headers.get('permissions-policy')).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()')
+  }
+
+  it.each([
+    ['the SPA', '/'],
+    ['a hashed asset', '/assets/app.abc.js'],
+    ['uploaded media', '/media/h1/a.jpg'],
+    ['an api response', '/api/nothing-here'],
+  ])('are on %s', async (_what, path) => {
+    expectSecurityHeaders(await get(path))
+  })
+})
