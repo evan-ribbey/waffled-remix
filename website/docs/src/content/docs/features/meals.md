@@ -7,7 +7,7 @@ description: A recipe library plus weekly and monthly meal planning that auto-bu
 
 Meals is your recipe library and your planner in one — pick what's for dinner on a weekly or monthly grid, and Waffled turns the plan into an aisle-sorted grocery list and a hands-free, step-by-step cook. It answers "what's for dinner" and then carries you all the way from the plan to the pan. 🍽️
 
-> **When Mealie is connected**, this page's recipes, planner and groceries come from Mealie instead; your built-in data returns on disconnect. See [Mealie](/features/mealie/).
+> **When Mealie is connected**, this page's recipes, planner and groceries come from Mealie instead, and the Cookbook, To try and the Meal Builder are hidden; your built-in data returns on disconnect. See [Mealie](/features/mealie/).
 
 ## Highlights
 
@@ -56,13 +56,13 @@ The **Plan** is your week (or month) of meals.
   the dates to jump back), a **Week / Month** menu, and **Plan my week**. **Grocery list** shows how much is left to buy for the week you're looking at and opens that
   week's list. It's hidden when Lists is turned off.
 - **Month** shows each night's dinner, its pick (with a lock when locked) and whether it was
-  cooked. On iPhone it's a compact calendar: tap a day to see its dinner below.
+  cooked.
 - **Tap an empty night** to pick from your Cookbook: the same rows, filters and search, with
   **Eating out**, **Leftovers**, **Try something new**, **New recipe** and **New meal** at the
   top. Tap a card to plan it. **Eating out** asks where you're eating, **Leftovers** what's left
   over and **Try something new** what you want to try; each line is optional and shows on the
   night's card. For a dish that isn't in a recipe, type it in the search and pick **Plan "…"
-  without a recipe** (on iPhone and iPad, **Name it yourself**). Changing a night also offers
+  without a recipe**. Changing a night also offers
   **Clear this night**. Weekly Planning's Meals step opens this same picker.
 - Each planned card's **⋯** menu opens it, **Change**s it (the same picker) or **Remove**s it.
   Drag a meal to another slot to swap.
@@ -84,7 +84,7 @@ Switch Meals to **Cookbook** to browse everything you can cook.
   between every shelf and collection, with search and sort.
 - **Edit rows** reorders or hides rows. The order is shared by the whole household.
 - **Collections** are your own groupings (Weeknight, Company's coming). Make one with
-  **New collection** at the bottom of the page (on iPhone and iPad, the ＋ too), and add to
+  **New collection** at the bottom of the page, and add to
   it with the dashed tile at the end of its row or from any recipe's **Add to collection**.
   The dashed tile opens the Cookbook itself, so you can pull from any shelf, another
   collection or a search: each tap adds the recipe or meal (it shows **✓ Added**), and
@@ -167,8 +167,8 @@ from a pool each time you plan it):
 - **Past nights** lists when you planned the meal, what it picked and your note.
 
 Picks are drawn when you plan the meal, so the grocery list is always complete. On the Plan,
-**reroll** or **lock** a pick, or **Swap once** to change just that night (on the web, from
-the meal's **This night** panel; on iPhone and iPad, from the pick itself). Swap once, and
+**reroll** or **lock** a pick, or **Swap once** to change just that night (from
+the meal's **This night** panel). Swap once, and
 changing or keeping a dish in the Meal Builder, open your Cookbook held to recipes: its
 shelves, filters and search, plus **New recipe**. Editing the meal never changes nights
 already planned.
@@ -189,7 +189,7 @@ Two different things, and you can do either or both:
 You can also start from the night instead of the meal. Anywhere you'd pick a recipe for a
 dinner, your saved meals are listed beside your recipes: the week and month planner's
 "plan a dinner" sheet, **Choose a recipe or meal yourself** in Plan my week / month (the
-same Cookbook picker as the Plan), and Weekly Planning's Meals step. This works on the web, iPhone and iPad. Picking one schedules
+same Cookbook picker as the Plan), and Weekly Planning's Meals step. Picking one schedules
 a copy, so tweaking that night never changes the meal in your library.
 
 In the grocery list's **By meal** view a meal's items group under its name, badged

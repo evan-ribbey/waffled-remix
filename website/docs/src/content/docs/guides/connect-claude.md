@@ -19,7 +19,7 @@ Anthropic's cloud, not from your computer.** So Waffled has to be on the public 
 
 Most installs are LAN-only, at an address like `http://192.168.1.20:8080`. That works for
 everything else in Waffled, but not for these connectors. To give Waffled a public
-hostname, put it behind a tunnel or a domain with Caddy's automatic TLS — see
+hostname, put it behind a tunnel or a reverse proxy with TLS — see
 [Reverse proxy & TLS](/install/reverse-proxy/).
 
 **LAN-only?** You can still use [Claude Code](#claude-code-with-an-api-key) on a computer
@@ -109,8 +109,6 @@ change Claude makes is recorded against the connection that made it.
 
 Open **Settings → Connected apps** in Waffled, find the connection and choose **Revoke**.
 Claude loses access on its very next request. To use it again, connect it again.
-
-(The iPhone and iPad app does not show Connected apps yet; use the web app.)
 
 ## Kids and teens
 

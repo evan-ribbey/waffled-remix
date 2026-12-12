@@ -39,7 +39,7 @@ upstream's features, and you install and run it differently:
 | **HTTPS / proxy** | Bundled Caddy | Bring your own reverse proxy; set `PUBLIC_BASE_URL` and `TRUST_PROXY` |
 | **Apps** | Web/PWA, native iOS/iPadOS app, Mac menu-bar app | Web app and installable PWA only (the Waffled-Bite firmware still works) |
 | **Offline sync** | PowerSync local-first calendar | Removed; the web app reads and writes over the REST API |
-| **Meals & groceries** | Built-in recipes, meal plans and grocery board | Same, plus an optional [Mealie](website/docs/src/content/docs/features/mealie.md) connection that uses Mealie's recipes, meal plan and shopping list instead |
+| **Meals & groceries** | Built-in recipes, Cookbook, meal plans and grocery board | Same, plus an optional [Mealie](website/docs/src/content/docs/features/mealie.md) connection that uses Mealie's recipes, meal plan and shopping list instead and hides the Cookbook |
 | **Images & updates** | `ghcr.io/kevinpsites/*`, update check against upstream | `ghcr.io/evan-ribbey/waffled`, update check against this repo |
 
 The upstream docs site (docs.waffled.app) describes the upstream install. For this fork,

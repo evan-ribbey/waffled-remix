@@ -47,7 +47,7 @@ login in place for them. To bring them back, send an **invite** to that email. S
 with SSO accepts it; signing in with a password accepts it only if it's their one invite
 and a member (not admin) invite. If their email was changed
 since it was set up, an invite can't help; the server operator adds them with
-`./waffled admin add-member`.
+`docker compose exec -u node waffled node dist/admin.js add-member`.
 
 The **owner login is protected** — it's the first account created by the setup
 wizard and can't be removed the way an ordinary login can. Removing anyone's login
@@ -92,7 +92,7 @@ Waffled has no way to send a confirmation email, so a changed address is treated
 unconfirmed and can't accept invites or sign in through SSO. Nobody can change their
 email to an address that has a pending invite. If someone changed their email and now
 needs to join another household, the server operator can add them with
-`./waffled admin add-member`.
+`docker compose exec -u node waffled node dist/admin.js add-member`.
 
 ## Multiple households
 

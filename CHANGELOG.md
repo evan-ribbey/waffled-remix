@@ -13,6 +13,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Upstream Waffled 0.16.1 to 0.18.3.** This release takes in everything upstream shipped for the web app and server since the fork, except what belonged to the iOS app, the Mac app and PowerSync. The highlights follow.
+- **Connect Claude and other AI agents (preview).** An MCP endpoint at `/mcp` lets Claude (claude.ai connectors, Desktop, mobile, Code) or any MCP client read and act on your household: lists, events, chores, recipes, rhythms, weekly planning, the parent jobs and more. Connectors sign in with your Waffled login and a consent screen, and **Settings → Connected apps** revokes them. See the new [Connect Claude](website/docs/src/content/docs/guides/connect-claude.md) guide.
+- **Cookbook.** Meals opens on a **Plan | Cookbook** switch with a cook log and ratings, collections, pairings, a **To try** page, meals whose sides change each week, a redesigned recipe page and meal plan, and grocery items that say where they came from. While Mealie is connected, the Cookbook is hidden and Mealie stays in charge of recipes and the plan.
+- **API keys can be set to never expire.** New keys expire after 90 days unless you pick a date or tick **Never expires**.
+
+### Changed
+
+- **The server image runs Node 24.**
+- **Offsite backups are encrypted at rest on AWS.** S3 uploads use server-side encryption (`BACKUP_S3_SSE`; AES256 by default on AWS, off on other endpoints).
+
+### Fixed
+
+- **Checked-off grocery items no longer pile up forever**, a claimed up-for-grabs chore is no longer marked done when the claim fails, rescheduling Family Night no longer leaves a stray event, and failed actions now say so.
+
+### Security
+
+- **Upstream's security hardening.** Private goals and personal events stay private everywhere; kids can't mint or drain chore rewards; spending the same balance twice can't overspend; "SSO only" really turns passwords off; changing your password or email signs you out elsewhere; only admins create API keys; calendar feeds can't reach your private network; rate limits can't be skipped; server errors no longer reveal internals; and admins can no longer take over a member's own login.
+- **Standard security headers on every response.** The app now sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy` itself, since this fork has no Caddy to add them.
+
 ## [0.16.0] - 2026-11-25
 
 ### Added

@@ -84,8 +84,8 @@ BACKUP_S3_SECRET_ACCESS_KEY=
 After changing any of these: `docker compose --profile backup up -d` (recreates the `backup`
 service with the new env).
 
-Dumps are written readable by their owner only, and `./waffled` keeps `infra/compose/.env`
-(which holds the database password and signing keys) at mode `600`. The dumps themselves
+Dumps are written readable by their owner only. Keep `.env` (which holds the database password)
+at mode `600` too: `chmod 600 .env`. The dumps themselves
 are not encrypted, so keep the backup folder and any offsite bucket private.
 
 ## Commands
