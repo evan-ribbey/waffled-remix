@@ -1,5 +1,5 @@
 // Calendar (Waffled-native events) — migration + api. Shares one PG container + app.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from './helpers/pg'
 import { Client } from 'pg'
 import jwt from 'jsonwebtoken'
@@ -133,9 +133,13 @@ beforeAll(async () => {
     )
     foreignCalendarId = cal.rows[0].id
   })
+
+  // Keep the Sep 2026–Jun 2027 series inside the rolling expansion window.
+  vi.setSystemTime(new Date('2026-10-01T12:00:00Z'))
 })
 
 afterAll(async () => {
+  vi.useRealTimers()
   await closePool?.()
   await pg?.stop()
 })

@@ -5,7 +5,7 @@
 // HOUSEHOLD_CHANGED emit (every settings save, on an always-on kiosk) cost one
 // household refetch *per mounted consumer*. The data is now shared.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { useEventColor } from './event-color'
 import { emitHouseholdChanged } from './api/persons'
 
@@ -70,6 +70,18 @@ describe('the event-color data is fetched once for the whole screen', () => {
     await waitFor(() => expect(screen.getByTestId('probe-0')).toHaveTextContent('#FEDCBA'))
     expect(countOf('/api/household')).toBe(1)
     expect(countOf('/api/persons')).toBe(1)
+  })
+
+  it('ignores a late response from before a color change', async () => {
+    let finish!: (response: Response) => void
+    const stale = new Promise<Response>((resolve) => { finish = resolve })
+    vi.mocked(fetch).mockReturnValueOnce(stale)
+    render(<Probe id={0} />)
+    mockApi('#FEDCBA')
+    emitHouseholdChanged()
+    await waitFor(() => expect(screen.getByTestId('probe-0')).toHaveTextContent('#FEDCBA'))
+    await act(async () => { finish(Response.json({ persons: MEMBERS })) })
+    expect(screen.getByTestId('probe-0')).toHaveTextContent('#FEDCBA')
   })
 
   it('re-reads on a fresh screen rather than serving the last one', async () => {

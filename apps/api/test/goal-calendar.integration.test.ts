@@ -5,6 +5,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from './helpers/pg'
 import { Client } from 'pg'
 import jwt from 'jsonwebtoken'
+import { DateTime } from 'luxon'
 import { runMigrations } from '../src/migrate'
 
 const SECRET = 'waffled-local-dev-secret-change-me'
@@ -41,9 +42,7 @@ async function withClient<T>(fn: (c: Client) => Promise<T>): Promise<T> {
   try { return await fn(client) } finally { await client.end() }
 }
 
-// A timed event N hours ago, lasting `durMin` minutes, linked to a goal.
-async function linkedEvent(goalId: string, durMin: number, participantIds: string[], hoursAgo = 24): Promise<string> {
-  const start = new Date(Date.now() - hoursAgo * 3600_000)
+async function linkedEvent(goalId: string, durMin: number, participantIds: string[], start = new Date(Date.now() - 24 * 3600_000)): Promise<string> {
   const end = new Date(start.getTime() + durMin * 60_000)
   const r = await call('POST', '/api/events', kevin, {
     title: 'Session', startsAt: start.toISOString(), endsAt: end.toISOString(),
@@ -213,10 +212,12 @@ describe('calendar → goal recap', () => {
 
   it('habit confirm respects once-a-day (two events, one log)', async () => {
     const goalId = await makeGoal({ title: 'Habit', goalType: 'habit', unit: null, habitPeriod: 'day', habitTargetPerPeriod: 1, trackingMode: 'each_tracks' })
-    const e1 = await linkedEvent(goalId, 30, [kevinId], 26)
-    const e2 = await linkedEvent(goalId, 30, [kevinId], 25) // same day, later
+    const yesterday = DateTime.now().setZone('America/Chicago').minus({ days: 1 }).startOf('day')
+    await linkedEvent(goalId, 30, [kevinId], yesterday.set({ hour: 10 }).toJSDate())
+    await linkedEvent(goalId, 30, [kevinId], yesterday.set({ hour: 11 }).toJSDate())
     const items = await recap(goalId)
     expect(items.length).toBe(2)
+    expect(items.every((i) => i.occurrenceDate === yesterday.toISODate())).toBe(true)
     expect(items.every((i) => i.suggestedAmount === 1)).toBe(true)
 
     const statuses: string[] = []
@@ -232,7 +233,6 @@ describe('calendar → goal recap', () => {
       cl.query(`select count(*)::int as n from goal_logs where goal_id=$1 and deleted_at is null`, [goalId])
     )
     expect(rows.rows[0].n).toBe(1)
-    void e1; void e2
   })
 
   // Backdating a recap moved the habit dedupe from "vs today" to "vs the event's own
@@ -331,7 +331,7 @@ describe('calendar → goal recap', () => {
   // day the event happened, not the day you got round to confirming it.
   it('lands the confirmed entry on the event’s day, not today', async () => {
     const goalId = await makeGoal({ title: 'Backdated recap' })
-    const eventId = await linkedEvent(goalId, 60, [kevinId], 72) // ended 3 days ago
+    const eventId = await linkedEvent(goalId, 60, [kevinId], DateTime.utc().minus({ days: 3 }).toJSDate())
     const occ = (await recap(goalId))[0].occurrenceDate as string
     const today = await withClient(async (cl) =>
       (await cl.query<{ d: string }>(`select (now() at time zone 'America/Chicago')::date::text as d`)).rows[0].d

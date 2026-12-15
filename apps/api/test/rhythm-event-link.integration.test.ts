@@ -12,6 +12,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from './helpers/
 import { Client } from 'pg'
 import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
+import { DateTime } from 'luxon'
 import { runMigrations } from '../src/migrate'
 
 const SECRET = 'waffled-local-dev-secret-change-me'
@@ -183,7 +184,9 @@ describe('the link is household-scoped', () => {
 // /rhythms/attention. This is the assertion the UI actually depends on.
 describe('the effect on what needs attention', () => {
   it('a linked event books the month, and losing the link un-books it', async () => {
-    const window = '/api/rhythms/attention?from=2026-11-01&to=2026-11-30'
+    // Attention can look ahead, but never back into a closed household month.
+    const month = DateTime.now().setZone('America/Chicago').plus({ months: 1 }).startOf('month')
+    const window = `/api/rhythms/attention?from=${month.toISODate()}&to=${month.endOf('month').toISODate()}`
     const idsNow = async () => {
       const res = await call('GET', window, kevin)
       return JSON.parse(res.body).items.map((i: { rhythm: { id: string } }) => i.rhythm.id)
@@ -191,9 +194,9 @@ describe('the effect on what needs attention', () => {
     expect(await idsNow()).toContain(outingId)
 
     const made = await call('POST', '/api/events', kevin, {
-      title: 'November outing',
-      startsAt: '2026-11-21T15:00:00Z',
-      endsAt: '2026-11-21T18:00:00Z',
+      title: 'Family outing',
+      startsAt: month.set({ day: 21, hour: 9 }).toUTC().toISO(),
+      endsAt: month.set({ day: 21, hour: 12 }).toUTC().toISO(),
       rhythmId: outingId,
     })
     const id = JSON.parse(made.body).event.id
