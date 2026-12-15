@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type Re
 import { AgendaCard } from './components/AgendaCard'
 import { TonightCardSlot, WeekDinnersCard } from './components/MealsColumn'
 import { ChoresCard } from './components/ChoresCard'
+import { TrackersCard } from './components/TrackersCard'
 import { GroceryCard } from './components/GroceryCard'
 import { ListCard } from './components/ListCard'
 import { CountdownsCard } from './components/CountdownsCard'
@@ -23,8 +24,6 @@ const PantryCard = lazy(() => import('./PantryCard').then((m) => ({ default: m.P
 // Rhythms is the same case: optional, off by default, and silent on a quiet day.
 const RhythmsCard = lazy(() => import('./components/RhythmsCard').then((m) => ({ default: m.RhythmsCard })))
 
-const TrackersCard = lazy(() => import('./components/TrackersCard').then((m) => ({ default: m.TrackersCard })))
-
 // The cards that can live on Today, keyed the same as the stored layout. `fill`
 // cards are long, scrollable lists (agenda, grocery) — they take the spare room in
 // their column and scroll INSIDE the card, so a 30-item grocery list never stretches
@@ -45,7 +44,7 @@ const CARDS: Record<string, { label: string; node: ReactNode; fill?: boolean }> 
   // Renders nothing on a quiet day (like Tonight with no dinner planned) — the
   // label still lists it in Customize so it can be hidden/brought back.
   rhythms: { label: 'Rhythms', node: <Suspense fallback={null}><RhythmsCard /></Suspense> },
-  trackers: { label: 'Trackers', node: <Suspense fallback={null}><TrackersCard /></Suspense> },
+  trackers: { label: 'Trackers', node: <TrackersCard /> },
 }
 
 // Layout helpers (pure). A card lives in exactly one column.

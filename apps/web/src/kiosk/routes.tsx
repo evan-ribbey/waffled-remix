@@ -1,18 +1,23 @@
-import { lazy, type ReactNode } from 'react'
+import { lazy, useEffect, useState, type ReactNode } from 'react'
 import { Routes, Route, Navigate, Outlet } from 'react-router'
 import { useHousehold } from '../lib/api'
 import { anyModuleEnabled, type ModuleKey } from '../lib/modules'
 import { KioskLayout } from './KioskLayout'
 import { useMealie } from '../lib/mealie-context'
 
-// Every screen is loaded on demand. Statically imported, all twenty landed in the
-// entry bundle, so opening the kiosk to Today downloaded Settings, the recipe
-// editor and the pantry too. lazy() gives each screen its own chunk, fetched the
-// first time someone navigates to it; KioskLayout holds the <Suspense> boundary so
-// the rail and topbar stay put while a chunk loads.
-//
-// KioskLayout itself stays eager — it is the shell, needed on literally every route.
-const Today = lazy(() => import('./Today').then((m) => ({ default: m.Today })))
+// The layout stays mounted while each screen downloads its own chunk.
+// A Suspense retry on a cold start holds back all the dashboard requests for
+// ~300 ms. Keep Today split out, but mount it as soon as the import resolves.
+function TodayRoute() {
+  const [page, setPage] = useState<typeof import('./Today')>()
+  const [error, setError] = useState<unknown>()
+  useEffect(() => {
+    import('./Today').then(setPage, setError)
+  }, [])
+  if (error) throw error
+  return page ? <page.Today /> : null
+}
+
 const Tasks = lazy(() => import('./Tasks').then((m) => ({ default: m.Tasks })))
 const Calendar = lazy(() => import('./Calendar').then((m) => ({ default: m.Calendar })))
 const EventDetail = lazy(() => import('./EventDetail').then((m) => ({ default: m.EventDetail })))
@@ -65,7 +70,7 @@ export function KioskRoutes() {
   return (
     <Routes>
       <Route element={<KioskLayout />}>
-        <Route index element={<Today />} />
+        <Route index element={<TodayRoute />} />
         <Route path="calendar" element={<Calendar />} />
         <Route path="calendar/event/:id" element={<EventDetail />} />
         <Route element={<ModuleGate module={['chores', 'trackers']} />}>
