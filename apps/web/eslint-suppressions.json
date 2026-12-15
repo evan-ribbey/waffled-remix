@@ -231,18 +231,8 @@
       "count": 1
     }
   },
-  "src/lib/api/persons.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
   "src/lib/api/weather.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    }
-  },
-  "src/lib/powersync/db.ts": {
-    "prefer-const": {
       "count": 1
     }
   }
