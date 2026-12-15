@@ -122,7 +122,7 @@ function useAgendaFeed(
     return () => {
       alive = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the caller owns the dependency list
   }, [...deps, nonce])
 
   const refetch = () => setNonce((n) => n + 1)

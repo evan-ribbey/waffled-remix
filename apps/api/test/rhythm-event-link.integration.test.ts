@@ -10,7 +10,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from './helpers/pg'
 import { Client } from 'pg'
-import { randomUUID } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 import { DateTime } from 'luxon'
 import { runMigrations } from '../src/migrate'

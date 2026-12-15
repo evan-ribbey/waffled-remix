@@ -41,6 +41,12 @@ read-only **Connected to Mealie** line in Settings.
   own older meal events are hidden.
 - **Capture bar** — "add milk" goes to the Mealie list, and the Meal chip is hidden.
 - **Weekly Planning** — skips its Meals step, and the recap leaves out meals and the grocery count.
+- **AI connectors** — MCP meal and list tools pause while Mealie is connected. List tools share
+  access to the built-in grocery board, so this includes custom lists in MCP. You can still use
+  custom lists in Waffled. Connectors have no access to Mealie through Waffled.
+- **Cookbook** — the built-in [Cookbook](/features/meals/), its **See all** grid, **To try**, the
+  recipes library, the Meal Builder and built-in recipe pages are hidden. A link to one of them
+  opens Meals instead.
 
 Waffled re-checks Mealie about every 20 seconds while a screen is open. Behind that, it caches
 the shopping list for up to 25 seconds, the meal plan for 30 seconds, and recipe details for up
@@ -58,5 +64,5 @@ working, reconnect in Settings → Mealie.
 
 ## Disconnect
 
-**Settings → Mealie → Disconnect** removes the connection. The built-in recipes, meal plans and
-grocery list are back as you left them.
+**Settings → Mealie → Disconnect** removes the connection. The built-in recipes, meal plans,
+Cookbook and grocery list are back as you left them.

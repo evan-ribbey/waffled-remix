@@ -264,7 +264,7 @@ export function EventModal({
       set('goalId', '')
       set('goalStepId', '')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- set/relevantGoals derive from the listed values
   }, [form.participantIds, form.goalId, goals.length])
 
   // A checklist goal needs a step to tick — fetch the goal's open steps when one
@@ -287,14 +287,14 @@ export function EventModal({
     return () => {
       alive = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- goalStepId is only a filter hint, not a refetch trigger
   }, [isChecklistGoal, form.goalId])
 
   // Drop a stale step when the goal changes to a non-checklist or a different one.
   useEffect(() => {
     if (!isChecklistGoal && form.goalStepId) set('goalStepId', '')
     else if (form.goalStepId && steps.length && !steps.some((s) => s.id === form.goalStepId)) set('goalStepId', '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to goal/steps changes, not to the step being cleared
   }, [isChecklistGoal, steps])
 
   // Smart suggestion: when the event is untagged but its title/people look like a
@@ -314,7 +314,6 @@ export function EventModal({
     if (userTouchedGoal || form.goalId || form.participantIds.length === 0 || form.title.trim().length < 3) return null
     const g = suggestGoalForEvent(form.title, null, form.participantIds, calendarGoals)
     return g && !dismissed.has(g.id) ? g : null
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.goalId, form.title, form.participantIds, calendarGoals, dismissed, userTouchedGoal])
 
   // LLM fallback: when keywords found nothing (or tied), ask the server's matcher
@@ -406,7 +405,7 @@ export function EventModal({
       clearTimeout(cap)
       ctrl.abort()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the inputs are summarised by the listed values
   }, [suggestion, userTouchedGoal, form.goalId, form.title, peopleKey])
 
   // What the chip shows: the instant keyword match, else the LLM's pick.
@@ -429,7 +428,7 @@ export function EventModal({
   useEffect(() => {
     if (!isMeal || !event?.originRefId) return
     let alive = true
-    mealsApi.entry(event.originRefId).then((r) => alive && setRecipeId(r.recipeId)).catch(() => {})
+    mealsApi.entry(event.originRefId).then((r) => alive && setRecipeId(r.recipeId)).catch(() => {}) // recipe link is optional
     return () => { alive = false }
   }, [isMeal, event?.originRefId])
 
@@ -465,7 +464,7 @@ export function EventModal({
     if (editing || calTouched) return
     const target = ownerCals.find((c) => c.isWriteTarget) ?? ownerCals[0]
     setCalendarId(target?.id ?? '')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ownerCals derives from primary + writableCals
   }, [editing, calTouched, primary, writableCals])
 
   // The current form as the shapes the save paths need: `draft` for the local DB

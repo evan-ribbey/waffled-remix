@@ -10,7 +10,7 @@ COPY apps/web/ ./
 RUN npm run build
 
 # ---- api: bundle the server with esbuild ----
-FROM node:20-alpine AS api
+FROM node:24-alpine AS api
 WORKDIR /app
 COPY apps/api/package.json apps/api/package-lock.json ./
 RUN npm ci
@@ -26,7 +26,7 @@ RUN mkdir -p /app/otel-deps && cd /app/otel-deps && \
     npm install --omit=dev --no-audit --no-fund
 
 # ---- runtime ----
-FROM node:20-alpine
+FROM node:24-alpine
 RUN apk add --no-cache su-exec
 WORKDIR /app
 ARG GIT_SHA=dev

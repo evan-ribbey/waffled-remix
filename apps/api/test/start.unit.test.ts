@@ -11,7 +11,7 @@ describe('start.ts without a database', () => {
     const dataDir = mkdtempSync(join(tmpdir(), 'waffled-start-unit-'))
     try {
       const env: NodeJS.ProcessEnv = {
-        ...process.env, NODE_ENV: 'production', DATA_DIR: dataDir,
+        ...process.env, NODE_ENV: 'production', LOG_FORMAT: 'json', DATA_DIR: dataDir,
         DATABASE_URL: 'postgres://x:y@127.0.0.1:1/none',
       }
       for (const k of ['LOCAL_JWT_SECRET', 'TOKEN_ENCRYPTION_KEY', 'VITEST']) delete env[k]
@@ -19,7 +19,8 @@ describe('start.ts without a database', () => {
         cwd: API, env, encoding: 'utf8', timeout: 60_000,
       })
       expect(run.status).toBe(1)
-      expect(run.stderr).toMatch(/^start: .*ECONNREFUSED/m)
+      expect(JSON.parse(run.stderr)).toMatchObject({ level: 'error', msg: expect.stringMatching(/^start: .*ECONNREFUSED/) })
+      expect(run.stderr).not.toContain(env.DATABASE_URL)
       expect(run.stdout).not.toMatch(/listening/)
     } finally {
       rmSync(dataDir, { recursive: true, force: true })

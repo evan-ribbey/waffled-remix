@@ -33,6 +33,7 @@ const NO_CACHE_FILES = new Set(['/index.html', '/sw.js', '/asset-manifest.json']
 const API_AUTH_PATH = /^\/auth\/[^/]+\/calendar(\/|$)/
 
 function isApiPath(p: string): boolean {
+  if (p === '/mcp' || p.startsWith('/mcp/') || p.startsWith('/.well-known/oauth-')) return true
   return p === '/healthz' || p === '/api' || p.startsWith('/api/') || API_AUTH_PATH.test(p)
 }
 

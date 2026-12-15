@@ -108,6 +108,21 @@ describe('static serving', () => {
     }
   })
 
+  it.each([
+    '/mcp',
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-authorization-server',
+  ])('dispatches %s to the API when serving the web app', async (path) => {
+    const res = await get(path)
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ error: 'NotFound' })
+  })
+
+  it('serves the web consent screen for OAuth', async () => {
+    expect(await (await get('/oauth/authorize?client_id=client')).text()).toBe(INDEX)
+  })
+
   it('HEAD / returns an empty body', async () => {
     const res = await get('/', 'HEAD')
     expect(res.status).toBe(200)
@@ -152,5 +167,23 @@ describe('static compression and validators', () => {
     const again = await raw('/index.html', { 'if-none-match': String(etag) })
     expect(again.status).toBe(304)
     expect(again.body.length).toBe(0)
+  })
+})
+
+describe('security headers', () => {
+  const expectSecurityHeaders = (res: Response) => {
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(res.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    expect(res.headers.get('permissions-policy')).toBe('camera=(self), microphone=(self), geolocation=(), payment=(), usb=()')
+  }
+
+  it.each([
+    ['the SPA', '/'],
+    ['a hashed asset', '/assets/app.abc.js'],
+    ['uploaded media', '/media/h1/a.jpg'],
+    ['an api response', '/api/nothing-here'],
+  ])('are on %s', async (_what, path) => {
+    expectSecurityHeaders(await get(path))
   })
 })

@@ -65,7 +65,7 @@ export function MealieSettings({ isAdmin }: { isAdmin: boolean }) {
 
   const disconnect = () => {
     if (!window.confirm('Disconnect Mealie? Waffled goes back to its built-in meals and groceries.')) return
-    run(async () => { await mealieApi.disconnect(); setLists([]); adopt({ connected: false }) })
+    void run(async () => { await mealieApi.disconnect(); setLists([]); adopt({ connected: false }) })
   }
 
   const connected = !!conn?.connected

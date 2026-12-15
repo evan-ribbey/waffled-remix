@@ -31,7 +31,7 @@ Two containers ([Docker install](/install/docker/) has the service-by-service ta
                                (optional) backup ── nightly pg_dump ───────┘
 ```
 
-- **waffled** (lambda-api / TypeScript, bundled with esbuild to `dist/`) is the whole app.
+- **waffled** (lambda-api / TypeScript, bundled with esbuild to `dist/`, on Node 24) is the whole app.
   On start it creates or loads its secrets (`/data/secrets.json`), applies migrations, then
   serves the built web SPA (with SPA fallback), `/api/*`, `/auth/*` and uploaded media at
   `/media/*`, and runs the background jobs. Forwarded headers are honoured only when

@@ -75,6 +75,7 @@ BACKUP_HOST_PATH=               # write dumps to a host folder instead of the vo
 # Offsite copy (leave BACKUP_S3_BUCKET empty for local-only):
 BACKUP_S3_BUCKET=s3://my-bucket/waffled
 BACKUP_S3_ENDPOINT=             # set for B2/R2/MinIO; empty = real AWS
+BACKUP_S3_SSE=                  # server-side encryption; empty = AES256 on AWS, off elsewhere; or aws:kms / none
 BACKUP_S3_REGION=us-east-1
 BACKUP_S3_ACCESS_KEY_ID=
 BACKUP_S3_SECRET_ACCESS_KEY=
@@ -82,6 +83,10 @@ BACKUP_S3_SECRET_ACCESS_KEY=
 
 After changing any of these: `docker compose --profile backup up -d` (recreates the `backup`
 service with the new env).
+
+Dumps are written readable by their owner only. Keep `.env` (which holds the database password)
+at mode `600` too: `chmod 600 .env`. The dumps themselves
+are not encrypted, so keep the backup folder and any offsite bucket private.
 
 ## Commands
 

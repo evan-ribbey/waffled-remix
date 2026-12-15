@@ -13,7 +13,7 @@ import { useEventsRange, useHousehold, useCountdowns, usePersons, type AgendaEve
 import { useMealie } from '../lib/mealie-context'
 import { mealieApi, useMealieQuery } from '../lib/api/mealie'
 import { mealieEntriesToEvents, hideMealMirrors } from '../lib/mealie-calendar'
-import { MONTHS, MONTHS_SHORT, DOW_FULL, ymd, addDays, startOfWeek, monthGridStart, eventDetailPath } from './components/cal-utils'
+import { MONTHS, MONTHS_SHORT, DOW_FULL, ymd, addDays, startOfWeek, monthGridStart, eventDetailPath, firstDayOf } from './components/cal-utils'
 
 type View = 'month' | 'week' | 'day' | 'people' | 'agenda'
 
@@ -100,7 +100,7 @@ export function Calendar() {
   // to be known when the window is computed. Sunday until the household resolves —
   // the screen's long-standing assumption, so a sunday household never shifts.
   const { household } = useHousehold()
-  const firstDay = household?.weekStart === 'monday' ? 1 : 0
+  const firstDay = firstDayOf(household)
   const tz = household?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
   const { from, to } = useMemo(() => rangeFor(view, anchor, firstDay), [view, anchor, firstDay])
@@ -149,10 +149,10 @@ export function Calendar() {
   }
   const openEvent = (e: AgendaEvent) => {
     if (e.origin === 'mealie_plan') {
-      if (e.originRefId) navigate(`/meals/mealie/${encodeURIComponent(e.originRefId)}`)
+      if (e.originRefId) void navigate(`/meals/mealie/${encodeURIComponent(e.originRefId)}`)
       return
     }
-    navigate(eventDetailPath(e))
+    void navigate(eventDetailPath(e))
   }
   // Tapping a countdown routes by source: an event-sourced one deep-links to that
   // event's detail page (rename + a "Show a countdown" toggle); a standalone one opens

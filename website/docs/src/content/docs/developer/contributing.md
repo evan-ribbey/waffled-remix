@@ -45,11 +45,18 @@ Run the checks for the relevant app before opening a PR — CI runs all of it.
 # API — vitest + Testcontainers integration (needs Docker running)
 cd apps/api && npm test
 cd apps/api && npm run typecheck
+cd apps/api && npm run lint
 
 # Web — vitest / jsdom
 cd apps/web && npm test
 cd apps/web && npm run typecheck
+cd apps/web && npm run lint
 ```
+
+Lint is a ratchet: errors that already existed when a rule was switched on are
+recorded in each app's `eslint-suppressions.json`, so `npm run lint` fails only on
+new ones. When you fix a recorded one, run `npm run lint:prune` to shrink the file.
+Cognitive-complexity findings are warnings and never fail the build.
 
 ## Commits
 
@@ -65,7 +72,7 @@ ci: cache node_modules
 ## Pull requests
 
 - **Keep PRs focused** — one logical change per PR is much easier to review.
-- **CI must pass** (tests + typecheck for both apps).
+- **CI must pass** (tests, typecheck and lint for both apps).
 - **Add tests** for behavior changes — API changes get integration tests, web
   changes get component / unit tests.
 - **Update `CHANGELOG.md`** — add an entry under the `[Unreleased]` section.
@@ -80,8 +87,10 @@ are expected to follow the `CODE_OF_CONDUCT.md`.
 
 ## CI/CD
 
-- **`.github/workflows/ci.yml`** runs on PRs and on push to `main`: migration hygiene,
-  typechecking, web tests, API integration tests, and a compose smoke test.
+- **`.github/workflows/ci.yml`** runs on PRs and on push to `main`. Every Node job
+  reads `.nvmrc` (Node 24), the same major as the production image: migration hygiene,
+  typechecking, lint, web tests, API integration tests, and a compose smoke test.
+  `firmware.yml` runs the firmware's native unit tests when its paths change.
 - **`.github/workflows/publish-images.yml`** runs **only on `v*` tags** (or
   manual dispatch). It builds two multi-arch (amd64 + arm64) GHCR images —
   `waffled` (the app, with the web SPA baked in) and `waffled-backup` — and cuts a

@@ -4,6 +4,7 @@ import { useHousehold } from '../lib/api'
 import { anyModuleEnabled, type ModuleKey } from '../lib/modules'
 import { KioskLayout } from './KioskLayout'
 import { useMealie } from '../lib/mealie-context'
+import { OAuthAuthorize } from './OAuthAuthorize'
 
 // The layout stays mounted while each screen downloads its own chunk.
 // A Suspense retry on a cold start holds back all the dashboard requests for
@@ -31,6 +32,9 @@ const Meals = lazy(() => import('./Meals').then((m) => ({ default: m.Meals })))
 const RecipeDetail = lazy(() => import('./RecipeDetail').then((m) => ({ default: m.RecipeDetail })))
 const RecipeEditor = lazy(() => import('./RecipeEditor').then((m) => ({ default: m.RecipeEditor })))
 const CookMode = lazy(() => import('./CookMode').then((m) => ({ default: m.CookMode })))
+const Cookbook = lazy(() => import('./Cookbook').then((m) => ({ default: m.Cookbook })))
+const CookbookBrowse = lazy(() => import('./CookbookBrowse').then((m) => ({ default: m.CookbookBrowse })))
+const ToTry = lazy(() => import('./ToTry').then((m) => ({ default: m.ToTry })))
 const RecipesLibrary = lazy(() => import('./RecipesLibrary').then((m) => ({ default: m.RecipesLibrary })))
 const MealBuilder = lazy(() => import('./MealBuilder').then((m) => ({ default: m.MealBuilder })))
 const MealieRecipe = lazy(() => import('./MealieRecipe').then((m) => ({ default: m.MealieRecipe })))
@@ -54,7 +58,7 @@ function ModuleGate({ module }: { module: ModuleKey | ModuleKey[] }) {
   return <Outlet />
 }
 
-// Built-in recipe/builder screens have no data while Mealie owns recipes, so send them home.
+// Built-in recipe, builder and Cookbook screens have no data while Mealie owns recipes, so send them home.
 export function NotWhenMealie({ children }: { children: ReactNode }) {
   const { connected, loading } = useMealie()
   if (loading) return null
@@ -69,6 +73,8 @@ export function NotWhenMealie({ children }: { children: ReactNode }) {
 export function KioskRoutes() {
   return (
     <Routes>
+      {/* An AI app's consent step: a full-screen card like sign-in, outside the kiosk shell. */}
+      <Route path="oauth/authorize" element={<OAuthAuthorize />} />
       <Route element={<KioskLayout />}>
         <Route index element={<TodayRoute />} />
         <Route path="calendar" element={<Calendar />} />
@@ -88,6 +94,9 @@ export function KioskRoutes() {
         <Route element={<ModuleGate module="meals" />}>
           <Route path="meals" element={<Meals />} />
           <Route path="meals/mealie/:slug" element={<MealieRecipe />} />
+          <Route path="meals/cookbook" element={<NotWhenMealie><Cookbook /></NotWhenMealie>} />
+          <Route path="meals/cookbook/browse" element={<NotWhenMealie><CookbookBrowse /></NotWhenMealie>} />
+          <Route path="meals/cookbook/to-try" element={<NotWhenMealie><ToTry /></NotWhenMealie>} />
           <Route path="meals/recipes" element={<NotWhenMealie><RecipesLibrary /></NotWhenMealie>} />
           {/* Meal Builder. /meals/build starts an empty plate; /meals/build/:id edits
               an existing one. Gated with the rest of meals — a plate is meaningless

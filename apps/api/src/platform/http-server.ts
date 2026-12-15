@@ -24,6 +24,15 @@ interface ApiRunner {
   run(event: unknown, context: unknown): unknown
 }
 
+// On every response: the SPA, the api and uploaded media. The app is never framed;
+// camera and microphone are for barcode scan and dictation.
+const SECURITY_HEADERS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'x-frame-options': 'DENY',
+  'permissions-policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
+}
+
 function bodyLimit(path: string): number {
   if (path === '/api/media') return MEDIA_BODY_LIMIT_BYTES
   if (path === '/api/recipes/ingest/photo') return INGEST_BODY_LIMIT_BYTES
@@ -65,6 +74,7 @@ export function createHttpServer(
 ): http.Server {
   const trustProxy = opts.trustProxy ?? config.trustProxy
   return http.createServer(async (req, res) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
     if (opts.webRoot || opts.mediaRoot) {
       try {
         if (await serveStatic(req, res, opts)) return
