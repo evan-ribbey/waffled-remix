@@ -39,6 +39,7 @@ import { registerFamilyNightRoutes } from './modules/familyNight/familyNight.rou
 import { registerWeeklyPlanningRoutes } from './modules/weeklyPlanning/weeklyPlanning.routes'
 import { registerRhythmRoutes } from './modules/rhythms/rhythms.routes'
 import { registerTrackerRoutes } from './modules/trackers/trackers.routes'
+import { MealieError, mealieAuthFailed, mealieUnavailable } from './modules/mealie/mealie-client'
 import { registerMealieRoutes } from './modules/mealie/mealie.routes'
 import { registerCalendarAiRoutes } from './modules/calendar/calendar-ai'
 import { registerCalendarRoutes } from './modules/calendar/calendars'
@@ -360,6 +361,12 @@ api.use(
     // log, and the request id lets an operator find it there.
     if (status >= 500) {
       const requestId = (req as Request & { requestId?: string }).requestId
+      // The kiosk distinguishes a revoked token from downtime. Only send fixed messages.
+      if (status === 502 && err instanceof MealieError && (err.name === 'MealieAuthFailed' || err.name === 'MealieUnavailable')) {
+        const safe = err.name === 'MealieAuthFailed' ? mealieAuthFailed() : mealieUnavailable()
+        res.status(status).json({ error: safe.name, message: safe.message, requestId })
+        return
+      }
       log.error('unhandled', { err, requestId })
       res.status(status).json({ error: 'InternalError', message: 'Something went wrong on the server.', requestId })
       return

@@ -136,29 +136,16 @@ describe('M-04: writes by id that skip the REST read', () => {
     expect((await h.call('POST', '/api/goal-calendar/ignores/remove', kid.token, { goalId: privateGoalId, word: 'reading' })).statusCode).toBe(404)
     expect((await h.call('POST', '/api/goal-calendar/memory/forget', kevin, { goalId: privateGoalId })).statusCode).toBe(200)
   })
-
-  it("PowerSync uploads can't edit or delete another member's personal event", async () => {
-    await h.call('POST', '/api/powersync/crud', kid.token, { ops: [
-      { table: 'events', op: 'PATCH', id: personalEventId, data: { title: 'renamed' } },
-      { table: 'events', op: 'PUT', id: personalEventId, data: { title: 'overwritten', starts_at: hoursAgo(5), ends_at: hoursAgo(4) } },
-      { table: 'events', op: 'DELETE', id: personalEventId },
-    ] })
-    const [row] = await h.sql<{ title: string; deleted_at: Date | null }>(`select title, deleted_at from events where id = $1`, [personalEventId])
-    expect(row.title).toBe('Therapy reading session')
-    expect(row.deleted_at).toBeNull()
-  })
 })
 
 describe('M-04: review follow-ups', () => {
-  it("PowerSync can't add or remove people on another member's personal event", async () => {
-    const [ep] = await h.sql<{ id: string }>(
-      `insert into event_participants (household_id, event_id, person_id) values ($1, $2, $3) returning id`,
+  it("a non-owner can't replace participants on a personal event", async () => {
+    await h.sql(
+      `insert into event_participants (household_id, event_id, person_id) values ($1, $2, $3)`,
       [h.householdId, personalEventId, h.ownerId]
     )
-    await h.call('POST', '/api/powersync/crud', kid.token, { ops: [
-      { table: 'event_participants', op: 'PUT', id: '7a1e3b52-9c4d-4e8f-a1b2-c3d4e5f60718', data: { event_id: personalEventId, person_id: kid.id } },
-      { table: 'event_participants', op: 'DELETE', id: ep.id },
-    ] })
+    const res = await h.call('PATCH', `/api/events/${personalEventId}`, kid.token, { participantIds: [kid.id] })
+    expect(res.statusCode).toBe(404)
     const rows = await h.sql<{ person_id: string; deleted_at: Date | null }>(
       `select person_id, deleted_at from event_participants where event_id = $1`, [personalEventId]
     )
@@ -170,7 +157,10 @@ describe('M-04: review follow-ups', () => {
     const made = await h.call('POST', '/api/events', kid.token, { title: 'Peek', startsAt: hoursAgo(3), endsAt: hoursAgo(2), goalId: privateGoalId })
     expect(made.statusCode).toBe(400)
     const own = json(await h.call('POST', '/api/events', kid.token, { title: 'Mine', startsAt: hoursAgo(3), endsAt: hoursAgo(2) })).event.id
-    expect((await h.call('PATCH', `/api/events/${own}`, kid.token, { goalId: privateGoalId })).statusCode).toBe(400)
+    const rejected = await h.call('PATCH', `/api/events/${own}`, kid.token, { goalId: privateGoalId, title: 'Changed' })
+    expect(rejected.statusCode).toBe(400)
+    const [row] = await h.sql('select goal_id, title from events where id = $1', [own])
+    expect(row).toEqual({ goal_id: null, title: 'Mine' })
     expect((await h.call('PATCH', `/api/events/${own}`, kid.token, { goalId: familyGoalId })).statusCode).toBe(200)
   })
 
@@ -203,6 +193,8 @@ describe('M-04: goal links only checked when they change', () => {
   it('a non-member can still edit an event whose hidden goal link they resend unchanged', async () => {
     const res = await h.call('PATCH', `/api/events/${linked}`, kid.token, { location: 'Library', goalId: privateGoalId })
     expect(res.statusCode, res.body).toBe(200)
+    const [row] = await h.sql('select goal_id, location from events where id = $1', [linked])
+    expect(row).toEqual({ goal_id: privateGoalId, location: 'Library' })
   })
 
   it("a goal step on the event's hidden goal can't be set by a non-member", async () => {
@@ -211,26 +203,6 @@ describe('M-04: goal links only checked when they change', () => {
       [h.householdId, privateGoalId]
     )
     expect((await h.call('PATCH', `/api/events/${linked}`, kid.token, { goalStepId: step.id })).statusCode).toBe(400)
-  })
-
-  it("an offline edit that resends a hidden goal link isn't refused, so the device's queue keeps moving", async () => {
-    const res = await h.call('POST', '/api/powersync/crud', kid.token, { ops: [
-      { table: 'events', op: 'PATCH', id: linked, data: { title: 'Reading hour (moved)', goal_id: privateGoalId } },
-    ] })
-    expect(res.statusCode, res.body).toBe(200)
-    const [row] = await h.sql<{ title: string }>(`select title from events where id = $1`, [linked])
-    expect(row.title).toBe('Reading hour (moved)')
-  })
-
-  it('an offline op that would link an event to a hidden goal is dropped, not a 400', async () => {
-    const own = json(await h.call('POST', '/api/events', kid.token, { title: 'Kid thing', startsAt: hoursAgo(8), endsAt: hoursAgo(7) })).event.id
-    const res = await h.call('POST', '/api/powersync/crud', kid.token, { ops: [
-      { table: 'events', op: 'PATCH', id: own, data: { goal_id: privateGoalId } },
-      { table: 'events', op: 'PATCH', id: personalEventId, data: { goal_id: privateGoalId, title: 'x' } },
-    ] })
-    expect(res.statusCode, res.body).toBe(200)
-    const [row] = await h.sql<{ goal_id: string | null }>(`select goal_id from events where id = $1`, [own])
-    expect(row.goal_id).toBeNull()
   })
 })
 

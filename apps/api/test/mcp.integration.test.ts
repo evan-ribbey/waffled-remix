@@ -1,6 +1,6 @@
 // The /mcp endpoint: stateless MCP Streamable-HTTP JSON-RPC over the normal auth gate,
 // driven through real routes against a throwaway Postgres (Testcontainers).
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
 import { startMcpHarness, mint, bearer, keyed, json, header, RELAXED_LIMIT, type McpHarness } from './helpers/mcp'
 
 let h: McpHarness
@@ -13,6 +13,7 @@ const rpc: McpHarness['rpc'] = (...a) => h.rpc(...a)
 const mintKey = (name: string, scopes: string[]) => h.mintKey(kevin, name, scopes)
 
 beforeAll(async () => {
+  vi.stubEnv('TRUST_PROXY', 'false')
   h = await startMcpHarness()
   kevin = h.owner
   householdId = h.householdId
@@ -20,6 +21,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  vi.unstubAllEnvs()
   await h?.close()
 })
 
@@ -117,11 +119,11 @@ describe('transport', () => {
     const same = await rpc({ ...bearer(kevin), ...host, origin: 'http://waffled.example:8080' }, 'ping')
     expect(same.statusCode).toBe(200)
 
-    const proxied = await rpc(
+    const spoofed = await rpc(
       { ...bearer(kevin), host: 'api:3000', 'x-forwarded-host': 'home.example', 'x-forwarded-proto': 'https', origin: 'https://home.example' },
       'ping'
     )
-    expect(proxied.statusCode).toBe(200)
+    expect(spoofed.statusCode).toBe(403)
 
     expect((await rpc({ ...bearer(kevin), ...host }, 'ping')).statusCode).toBe(200)
   })

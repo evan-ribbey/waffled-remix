@@ -2,7 +2,7 @@
 // registration (DCR + Client ID Metadata Documents), consent, the token endpoint, the /mcp
 // verify path for grant tokens, and revocation — all through real routes on a throwaway
 // Postgres.
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest'
 import { createHash, randomBytes } from 'node:crypto'
 import { startMcpHarness, bearer, json, header, mint, RELAXED_LIMIT, type McpHarness, type RunResult } from './helpers/mcp'
 
@@ -117,6 +117,7 @@ async function grantIdOf(access: string): Promise<string> {
 beforeAll(async () => {
   // This suite registers far more clients than one address ever would.
   process.env.RATE_LIMIT_OAUTH_REGISTER_MAX = '10000'
+  vi.stubEnv('TRUST_PROXY', 'true')
   h = await startMcpHarness()
   session = await login('kevin@example.com', 'ownerpass1')
   const teen = await h.addMember('Tess', 'teen')
@@ -127,6 +128,7 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  vi.unstubAllEnvs()
   await h?.close()
 })
 
@@ -584,6 +586,11 @@ describe('tokens are confined to /mcp', () => {
     const { refresh: r } = await connect(['family:read'])
     const res = await h.run('POST', '/api/auth/refresh', {}, { refreshToken: r })
     expect(res.statusCode).toBe(401)
+  })
+
+  it('accepts the public Origin through a trusted proxy', async () => {
+    const res = await h.rpc({ ...HOST, host: 'api:3000', origin: ORIGIN, ...bearer(session) }, 'ping')
+    expect(res.statusCode).toBe(200)
   })
 
   it('an MCP access token minted for another host is refused', async () => {

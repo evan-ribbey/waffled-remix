@@ -108,6 +108,21 @@ describe('static serving', () => {
     }
   })
 
+  it.each([
+    '/mcp',
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp',
+    '/.well-known/oauth-authorization-server',
+  ])('dispatches %s to the API when serving the web app', async (path) => {
+    const res = await get(path)
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ error: 'NotFound' })
+  })
+
+  it('serves the web consent screen for OAuth', async () => {
+    expect(await (await get('/oauth/authorize?client_id=client')).text()).toBe(INDEX)
+  })
+
   it('HEAD / returns an empty body', async () => {
     const res = await get('/', 'HEAD')
     expect(res.status).toBe(200)
