@@ -4,17 +4,24 @@ import type { MealieEntry } from './api/mealie'
 
 // The web editor stores an all-day event at local noon of its day; noon stays on
 // the right date through DST shifts, so match it rather than using midnight.
-function noonIn(date: string, tz: string): string {
+function noonFormatter(tz: string): Intl.DateTimeFormat | null {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+      hour: 'numeric', minute: 'numeric', second: 'numeric',
+    })
+  } catch {
+    return null // invalid zone: use UTC
+  }
+}
+
+function noonIn(date: string, formatter: Intl.DateTimeFormat | null): string {
   const [y, m, d] = date.split('-').map(Number)
   const guess = Date.UTC(y, m - 1, d, 12)
   const offsetAt = (t: number) => {
-    let parts: Record<string, number> = {}
-    try {
-      const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
-      parts = Object.fromEntries(f.formatToParts(new Date(t)).map((p) => [p.type, Number(p.value)]))
-    } catch {
-      return 0
-    }
+    if (!formatter) return 0
+    const parts: Record<string, number> = {}
+    for (const p of formatter.formatToParts(t)) if (p.type !== 'literal') parts[p.type] = Number(p.value)
     return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - t
   }
   const first = guess - offsetAt(guess)
@@ -22,10 +29,20 @@ function noonIn(date: string, tz: string): string {
 }
 
 export function mealieEntriesToEvents(entries: MealieEntry[], tz: string): AgendaEvent[] {
+  if (!entries.length) return []
+  const formatter = noonFormatter(tz)
+  const noons = new Map<string, string>()
+  function startsAt(date: string) {
+    const cached = noons.get(date)
+    if (cached) return cached
+    const noon = noonIn(date, formatter)
+    noons.set(date, noon)
+    return noon
+  }
   return entries.map((e) => ({
     id: `mealie:${e.id}`,
     title: `🍽️ ${e.title}`,
-    startsAt: noonIn(e.date, tz),
+    startsAt: startsAt(e.date),
     endsAt: null,
     allDay: true,
     location: null,
