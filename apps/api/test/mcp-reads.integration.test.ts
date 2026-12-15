@@ -270,6 +270,37 @@ describe('get_today — a section shows only when the grant covers its scope', (
     expect(t.omitted).toEqual([])
   })
 
+  it('keeps connectors off the hidden meal plan and grocery list while Mealie is connected', async () => {
+    const auth = bearer(kevin)
+    const list = async () => names(json(await h.rpc(auth, 'tools/list')).result.tools)
+    await h.sql(
+      `insert into mealie_connections (household_id, base_url, token_encrypted) values ($1, 'https://food.example', 'unused')`,
+      [h.householdId]
+    )
+    try {
+      const tools = await list()
+      expect(tools).toContain('list_events')
+      for (const name of ['get_meal_plan', 'plan_meal', 'get_grocery_list', 'add_list_item', 'search_recipes']) {
+        expect(tools).not.toContain(name)
+      }
+      const denied = await h.tool(auth, 'add_list_item', { name: 'Bread' })
+      expect(denied.isError).toBe(true)
+      expect(denied.content[0].text).toMatch(/Mealie/)
+      const overview = (await h.tool(auth, 'get_today', {})).structuredContent
+      expect(overview.omitted).toEqual(expect.arrayContaining(['meals', 'grocery']))
+      expect(names(overview.events)).toContain('Soccer practice')
+      const events = (await h.tool(auth, 'list_events', { from: today, to: today })).structuredContent
+      expect(names(events.items)).toContain('Soccer practice')
+      expect(JSON.stringify([events.items, overview.events])).not.toMatch(/Tacos/)
+      const changes = await h.tool(auth, 'whats_new', { since: new Date(Date.now() - 3600_000).toISOString() })
+      expect(changes.structuredContent.omitted).toEqual(expect.arrayContaining(['meals', 'lists']))
+    } finally {
+      await h.sql('delete from mealie_connections where household_id = $1', [h.householdId])
+    }
+    expect(await list()).toContain('plan_meal')
+    expect((await h.tool(auth, 'get_today', {})).structuredContent.grocery.open).toBe(1)
+  })
+
   it('a section whose module is off is omitted too', async () => {
     await h.sql(
       `update households set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{modules}', coalesce(settings->'modules', '{}'::jsonb) || '{"chores": false}'::jsonb) where id = $1`,

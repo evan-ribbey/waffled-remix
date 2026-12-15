@@ -144,6 +144,8 @@ const MAX_EVENTS = 150
 // A step's read scopes, checked by its read and by any write that answers with its view.
 export function requireStepReads(ctx: ToolContext, step: string): void {
   for (const need of STEP_READS[step] ?? []) {
+    // The recap itself skips meals for Mealie households.
+    if (step === 'recap' && need.module === 'meals' && ctx.mealie) continue
     if (!need.module || moduleEnabled(ctx.householdSettings, need.module)) needScope(ctx, need.scope)
   }
 }

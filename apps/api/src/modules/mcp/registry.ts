@@ -63,12 +63,22 @@ export type CallerScopes = string[] | null
 export interface ToolContext {
   scopes: CallerScopes
   householdSettings: unknown
+  mealie: boolean
   timezone: string
 }
 
-// Does the caller's grant cover `scope`? A user session (null) covers everything.
+// List tools share a scope and default to the built-in grocery board. A connector
+// must never quietly use that board or the old meal plan when the kiosk uses Mealie.
+function scopeDenial(ctx: ToolContext, scope: string): string | null {
+  if (ctx.scopes !== null && !keyHasScope(ctx.scopes, scope)) return `This connection is missing the required scope: ${scope}`
+  if (ctx.mealie && (scope.startsWith('meals:') || scope.startsWith('lists:'))) {
+    return 'Meal and list tools are unavailable while Mealie is connected.'
+  }
+  return null
+}
+
 export function callerHas(ctx: ToolContext, scope: string): boolean {
-  return ctx.scopes === null || keyHasScope(ctx.scopes, scope)
+  return scopeDenial(ctx, scope) === null
 }
 
 // A section of a composite read (get_today, whats_new): the caller's grant must cover the
@@ -102,9 +112,8 @@ export function unregisterToolForTest(name: string): void {
 // The reason a caller may not use a tool, or null when it may.
 export function denialFor(tool: ToolDef, ctx: ToolContext): string | null {
   if (!ALL_SCOPES.includes(tool.scope)) return `Tool ${tool.name} declares no valid scope`
-  if (ctx.scopes !== null && !keyHasScope(ctx.scopes, tool.scope)) {
-    return `This connection is missing the required scope: ${tool.scope}`
-  }
+  const denied = scopeDenial(ctx, tool.scope)
+  if (denied) return denied
   if (tool.module === 'rewards') {
     if (!rewardsEnabled(ctx.householdSettings)) return 'Rewards are turned off'
   } else if (tool.module && !moduleEnabled(ctx.householdSettings, tool.module)) {
@@ -113,9 +122,8 @@ export function denialFor(tool: ToolDef, ctx: ToolContext): string | null {
   const needs = tool.alsoNeeds === undefined ? [] : Array.isArray(tool.alsoNeeds) ? tool.alsoNeeds : [tool.alsoNeeds]
   for (const also of needs) {
     if (!ALL_SCOPES.includes(also.scope)) return `Tool ${tool.name} declares no valid scope`
-    if (ctx.scopes !== null && !keyHasScope(ctx.scopes, also.scope)) {
-      return `This connection is missing the required scope: ${also.scope}`
-    }
+    const missing = scopeDenial(ctx, also.scope)
+    if (missing) return missing
     if (also.module && !moduleEnabled(ctx.householdSettings, also.module)) return `The ${also.module} module is not enabled`
   }
   return null

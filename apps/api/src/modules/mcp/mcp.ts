@@ -74,11 +74,12 @@ function toolError(message: string) {
 }
 
 async function toolContext(req: Request, householdId: string): Promise<ToolContext> {
-  const { rows } = await query<{ settings: unknown; timezone: string | null }>(
-    'select settings, timezone from households where id = $1',
+  const { rows } = await query<{ settings: unknown; timezone: string | null; mealie: boolean }>(
+    `select settings, timezone, exists (select 1 from mealie_connections where household_id = $1) as mealie
+       from households where id = $1`,
     [householdId]
   )
-  return { scopes: callerScopes(req), householdSettings: rows[0]?.settings, timezone: rows[0]?.timezone || 'UTC' }
+  return { scopes: callerScopes(req), householdSettings: rows[0]?.settings, mealie: rows[0]?.mealie, timezone: rows[0]?.timezone || 'UTC' }
 }
 
 // A 4xx thrown by a service (AuthError, httpError, InvalidReferenceError, …) is the

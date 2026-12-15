@@ -46,14 +46,14 @@ interface Section {
   scope: string
   module?: 'chores' | 'lists' | 'goals' | 'meals' | 'rewards'
   // Reports changes with since < at <= until.
-  read: (tenant: Tenant, since: string, until: string, limit: number) => Promise<Change[]>
+  read: (tenant: Tenant, since: string, until: string, limit: number, ctx: ToolContext) => Promise<Change[]>
 }
 
 const SECTIONS: Section[] = [
   {
     name: 'events',
     scope: 'calendar:read',
-    read: async (tenant, since, until, limit) => {
+    read: async (tenant, since, until, limit, ctx) => {
       // One item per event, at its latest change; a deletion or a synced cancellation wins.
       const { rows } = await query<{
         id: string; title: string; starts_at: Date; all_day: boolean; person_id: string | null; person_name: string | null
@@ -67,13 +67,14 @@ const SECTIONS: Section[] = [
            from events e
            left join persons p on p.id = e.person_id
           where e.household_id = $1 ${visibleTo('e', '$3')} and (e.deleted_at is null or e.deleted_at > $2)
+            and (not $6::boolean or coalesce(e.origin, '') not in ('meal_plan', 'meal_prep'))
             and greatest(e.created_at, e.updated_at, coalesce(e.deleted_at, '-infinity')) > $2
             and greatest(e.created_at, e.updated_at, coalesce(e.deleted_at, '-infinity')) <= $5
             -- A feed re-sync rewrites every row it holds, so for feed events only an add or a
             -- removal is a change worth reporting.
             and (e.origin is distinct from 'ics' or e.created_at > $2 or e.deleted_at > $2)
           order by at limit $4`,
-        [tenant.householdId, since, tenant.personId, limit, until]
+        [tenant.householdId, since, tenant.personId, limit, until, ctx.mealie]
       )
       const overrides = await query<{ id: string; event_id: string; title: string; original_start: Date; is_cancelled: boolean; at: string }>(
         `select ov.id, ov.event_id, coalesce(ov.title, m.title) as title, ov.original_start, ov.is_cancelled,
@@ -335,7 +336,7 @@ defineTool({
     const omitted = SECTIONS.filter((s) => !on.includes(s)).map((s) => s.name)
     // One past the cap per section: a section's own cut is then visible, and the merged
     // oldest-first cut stays exact, since no section dropped anything older than the cap.
-    const all: Change[] = (await Promise.all(on.map((s) => s.read(tenant, since, until, MAX_ITEMS + 1)))).flat()
+    const all: Change[] = (await Promise.all(on.map((s) => s.read(tenant, since, until, MAX_ITEMS + 1, ctx)))).flat()
     // `at` is fixed-width UTC text, so it sorts as a string.
     all.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
     let items = all.slice(0, MAX_ITEMS)

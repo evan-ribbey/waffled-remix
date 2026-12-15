@@ -25,6 +25,10 @@ hostname, put it behind a tunnel or a reverse proxy with TLS — see
 **LAN-only?** You can still use [Claude Code](#claude-code-with-an-api-key) on a computer
 on the same network, with an API key.
 
+If you use [Mealie](/features/mealie/), meal and list tools (including custom lists) are
+unavailable to connectors while it is connected. This keeps agents from changing the
+built-in meal plan or grocery list behind the scenes.
+
 ## 1. Find your MCP URL
 
 Your server's MCP endpoint is your Waffled address plus `/mcp`:

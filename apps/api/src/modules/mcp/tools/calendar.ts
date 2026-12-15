@@ -7,6 +7,10 @@ import { DATA_NOTE, READ, WRITE } from './shared'
 const MAX_SPAN_DAYS = 62
 const MAX_EVENTS = 150
 
+export function visibleEvents(events: EventRow[], mealie: boolean) {
+  return mealie ? events.filter((e) => e.origin !== 'meal_plan' && e.origin !== 'meal_prep') : events
+}
+
 export function presentEventForAgent(e: EventRow) {
   return {
     id: e.id,
@@ -38,14 +42,14 @@ defineTool({
     required: ['from', 'to'],
     additionalProperties: false,
   },
-  run: async (tenant, args) => {
+  run: async (tenant, args, ctx) => {
     const { from, to } = args
     if (!isIsoDate(from) || !isIsoDate(to)) throw new ToolInputError('from and to must be dates as YYYY-MM-DD')
     const span = (Date.parse(to) - Date.parse(from)) / 86_400_000
     if (span < 0) throw new ToolInputError('to must not be before from')
     if (span >= MAX_SPAN_DAYS) throw new ToolInputError(`a range covers at most ${MAX_SPAN_DAYS} days`)
     const events = await rangeEvents(tenant.householdId, from, to, tenant.personId)
-    const c = capped(events.map(presentEventForAgent), MAX_EVENTS)
+    const c = capped(visibleEvents(events, ctx.mealie).map(presentEventForAgent), MAX_EVENTS)
     return { data: { from, to, ...c }, summary: `${c.total} event(s) from ${from} to ${to}${truncNote(c)}.` }
   },
 })

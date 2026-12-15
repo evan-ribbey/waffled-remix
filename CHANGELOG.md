@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Upstream Waffled 0.16.1 to 0.18.3.** This release takes in everything upstream shipped for the web app and server since the fork, except what belonged to the iOS app, the Mac app and PowerSync. The highlights follow.
 - **Connect Claude and other AI agents (preview).** An MCP endpoint at `/mcp` lets Claude (claude.ai connectors, Desktop, mobile, Code) or any MCP client read and act on your household: lists, events, chores, recipes, rhythms, weekly planning, the parent jobs and more. Connectors sign in with your Waffled login and a consent screen, and **Settings → Connected apps** revokes them. See the new [Connect Claude](website/docs/src/content/docs/guides/connect-claude.md) guide.
 - **Cookbook.** Meals opens on a **Plan | Cookbook** switch with a cook log and ratings, collections, pairings, a **To try** page, meals whose sides change each week, a redesigned recipe page and meal plan, and grocery items that say where they came from. While Mealie is connected, the Cookbook is hidden and Mealie stays in charge of recipes and the plan.
+- **Mealie and AI connectors.** While Mealie is connected, MCP pauses meal and list tools, including custom lists, to protect the built-in plan and grocery board. Custom lists stay available in the web app.
 - **API keys can be set to never expire.** New keys expire after 90 days unless you pick a date or tick **Never expires**.
 
 ### Changed

@@ -5,7 +5,7 @@ import { todayDate } from '../../chores/chores.service'
 import { weekEntries } from '../../meals/meals.service'
 import { groceryBoard, householdWeekStart } from '../../lists/lists.service'
 import { defineTool, sectionOn } from '../registry'
-import { presentEventForAgent } from './calendar'
+import { presentEventForAgent, visibleEvents } from './calendar'
 import { choresForDay, presentChoreForAgent } from './chores'
 import { presentEntryForAgent } from './meals'
 import { DATA_NOTE, READ } from './shared'
@@ -25,7 +25,7 @@ defineTool({
     const parts: string[] = []
 
     if (sectionOn(ctx, 'calendar:read')) {
-      const events = (await todayEvents(tenant.householdId, date, tenant.personId)).map(presentEventForAgent)
+      const events = visibleEvents(await todayEvents(tenant.householdId, date, tenant.personId), ctx.mealie).map(presentEventForAgent)
       data.events = events
       parts.push(`${events.length} event(s)`)
     } else omitted.push('events')
