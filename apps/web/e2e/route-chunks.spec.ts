@@ -130,6 +130,17 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page)
 })
 
+test('Today starts loading its data without waiting for a fallback timer', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('waffled.access', 'test-access'))
+  await page.clock.install({ time: new Date('2026-03-02T12:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-03-02T12:01:00Z'))
+  await Promise.all([
+    page.waitForRequest('**/api/today-layout', { timeout: 5000 }),
+    page.waitForRequest('**/api/trackers', { timeout: 5000 }),
+    page.goto('/'),
+  ])
+})
+
 test('every screen loads its own chunk without falling back to the error card', async ({ page }) => {
   // One test walks every route with a fixed settle per screen, so the default 30s budget
   // runs out on a loaded machine (the release checks run lanes in parallel).

@@ -142,12 +142,12 @@ let generation = 0
 const listeners = new Set<() => void>()
 
 async function loadSource(): Promise<void> {
-  const mine = generation
+  const mine = ++generation
   const [persons, household] = await Promise.all([
     personsApi.persons().then((d) => d.persons ?? []).catch(() => source.persons),
     personsApi.household().then((d) => d.household ?? null).catch(() => source.household),
   ])
-  if (mine !== generation) return // the last consumer unmounted mid-flight
+  if (mine !== generation) return // superseded or unmounted mid-flight
   source = { persons, household }
   for (const notify of [...listeners]) notify()
 }

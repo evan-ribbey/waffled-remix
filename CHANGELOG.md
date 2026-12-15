@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Faster kiosk startup.** Today starts loading its cards sooner and shares household and
+  family member requests across cards. The clock updates once a minute, and the calendar
+  converts Mealie plans faster.
+
 - **The server image runs Node 24.**
 - **Offsite backups are encrypted at rest on AWS.** S3 uploads use server-side encryption (`BACKUP_S3_SSE`; AES256 by default on AWS, off on other endpoints).
 

@@ -133,9 +133,13 @@ beforeAll(async () => {
     )
     foreignCalendarId = cal.rows[0].id
   })
+
+  // Keep the Sep 2026–Jun 2027 series inside the rolling expansion window.
+  vi.setSystemTime(new Date('2026-10-01T12:00:00Z'))
 })
 
 afterAll(async () => {
+  vi.useRealTimers()
   await closePool?.()
   await pg?.stop()
 })
@@ -370,17 +374,6 @@ describe('events api', () => {
 })
 
 describe('recurring events api', () => {
-  // The fixtures below are fixed Sep–Dec 2026 dates, and occurrences are only kept
-  // PAST_MONTHS back from the JS clock (expansion.service.ts). Pin that clock (Date
-  // only; timers stay real) so the series never age out of the window.
-  beforeAll(() => {
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(new Date('2026-09-15T12:00:00Z'))
-  })
-  afterAll(() => {
-    vi.useRealTimers()
-  })
-
   // Sep 1 2026 is a Tuesday. Weekly, bounded so the count is deterministic.
   const WEEKLY = 'FREQ=WEEKLY;BYDAY=TU'
   let seriesId = ''

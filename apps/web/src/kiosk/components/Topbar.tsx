@@ -41,13 +41,25 @@ function WeatherWidget({ wx }: { wx: Weather }) {
   )
 }
 
-function useNow(): Date {
+function Clock({ tz }: { tz?: string }) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(id)
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      timer = setTimeout(() => {
+        setNow(new Date())
+        schedule()
+      }, 60_000 - Date.now() % 60_000)
+    }
+    schedule()
+    return () => clearTimeout(timer)
   }, [])
-  return now
+  return (
+    <>
+      <div className="tb-date wf-serif">{formatDate(now, tz)}</div>
+      <div className="tb-time">{formatTime(now, tz)}</div>
+    </>
+  )
 }
 
 function formatDate(d: Date, tz?: string): string {
@@ -62,7 +74,6 @@ function formatTime(d: Date, tz?: string): string {
 }
 
 export function Topbar() {
-  const now = useNow()
   const { right, full } = useTopbarSlots()
   const { household } = useHousehold()
   const wx = useWeather()
@@ -76,8 +87,7 @@ export function Topbar() {
   if (full) return <div className="topbar">{full}</div>
   return (
     <div className="topbar">
-      <div className="tb-date wf-serif">{formatDate(now, tz)}</div>
-      <div className="tb-time">{formatTime(now, tz)}</div>
+      <Clock tz={tz} />
       {wx?.configured && wx.tempF != null && <WeatherWidget wx={wx} />}
       <div className="tb-right">{right ?? <CaptureBar />}</div>
     </div>
