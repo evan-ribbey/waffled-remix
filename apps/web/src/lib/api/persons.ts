@@ -1,6 +1,6 @@
 // Persons (family members) + household settings — client slice, types, hooks.
 import { useEffect, useState } from 'react'
-import { apiGet, apiSend, apiDelete } from './client'
+import { apiGet, apiSend, apiDelete, getAccessToken } from './client'
 import { tap } from './bus'
 
 export interface Person {
@@ -75,20 +75,40 @@ export interface PendingInvite {
   isAdmin: boolean
 }
 
+// Dashboard cards mount together. Share only overlapping reads in the same
+// session, and let an edit start a new read even while the old one is pending.
+let revision = 0
+function sharedRead<T>(path: string) {
+  let pending: { token?: string; revision: number; request: Promise<T> } | undefined
+  return () => {
+    const token = getAccessToken()
+    if (pending && pending.token === token && pending.revision === revision) return pending.request
+    const request = apiGet<T>(path).finally(() => {
+      if (pending?.request === request) pending = undefined
+    })
+    pending = { token, revision, request }
+    return request
+  }
+}
+
+function personSaved({ person }: { person: Person }): Person {
+  revision++
+  return person
+}
+
 export const personsApi = {
-  persons: () => apiGet<{ persons: Person[] }>('/api/persons'),
-  createPerson: (input: Record<string, unknown>) => apiSend<{ person: Person }>('POST', '/api/persons', input).then((r) => r.person),
-  updatePerson: (id: string, patch: Record<string, unknown>) => apiSend<{ person: Person }>('PATCH', `/api/persons/${id}`, patch).then((r) => r.person),
-  deletePerson: (id: string) => apiDelete(`/api/persons/${id}`),
+  persons: sharedRead<{ persons: Person[] }>('/api/persons'),
+  createPerson: (input: Record<string, unknown>) => apiSend<{ person: Person }>('POST', '/api/persons', input).then(personSaved),
+  updatePerson: (id: string, patch: Record<string, unknown>) => apiSend<{ person: Person }>('PATCH', `/api/persons/${id}`, patch).then(personSaved),
+  deletePerson: (id: string) => apiDelete(`/api/persons/${id}`).then(() => { revision++ }),
   // Member login (admin): give a person an email (enables invite-gated SSO) and,
   // optionally, a password. Omit password to leave it unchanged / invite SSO-only.
   setLogin: (id: string, input: { email: string; password?: string }) =>
     apiSend<{ ok: true }>('PUT', `/api/persons/${id}/login`, input),
   removeLogin: (id: string) => apiDelete(`/api/persons/${id}/login`),
   setSavingToward: (id: string, rewardId: string | null) =>
-    apiSend<{ person: Person }>('POST', `/api/persons/${id}/saving-toward`, { rewardId }).then((r) => r.person).then(tap('rewards')),
-  household: () =>
-    apiGet<{ provisioned: boolean; household?: Household; person?: Person; memberships?: Membership[]; pendingInvites?: PendingInvite[] }>('/api/household'),
+    apiSend<{ person: Person }>('POST', `/api/persons/${id}/saving-toward`, { rewardId }).then(personSaved).then(tap('rewards')),
+  household: sharedRead<{ provisioned: boolean; household?: Household; person?: Person; memberships?: Membership[]; pendingInvites?: PendingInvite[] }>('/api/household'),
   householdSettings: () => apiGet<{ household: Household; members: SettingsMember[] }>('/api/household/settings'),
   updateHousehold: (patch: Record<string, unknown>) => apiSend<{ household: Household }>('PATCH', '/api/household', patch).then((r) => r.household),
   // Advance the "Getting started" onboarding (admins): mark opened / dismiss.
@@ -105,6 +125,7 @@ export const personsApi = {
 // Notify listeners (e.g. the topbar clock) that household basics changed.
 export const HOUSEHOLD_CHANGED = 'waffled:household-changed'
 export function emitHouseholdChanged(): void {
+  revision++
   try {
     window.dispatchEvent(new Event(HOUSEHOLD_CHANGED))
   } catch {
@@ -125,22 +146,24 @@ export function useHousehold(): {
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([])
   useEffect(() => {
-    let alive = true
-    const load = () =>
+    let generation = 0
+    const load = () => {
+      const mine = ++generation
       personsApi
         .household()
         .then((d) => {
-          if (!alive) return
+          if (mine !== generation) return
           setHousehold(d.household ?? null)
           setPerson(d.person ?? null)
           setMemberships(d.memberships ?? [])
           setPendingInvites(d.pendingInvites ?? [])
         })
         .catch(() => {})
+    }
     load()
     window.addEventListener(HOUSEHOLD_CHANGED, load)
     return () => {
-      alive = false
+      generation++
       window.removeEventListener(HOUSEHOLD_CHANGED, load)
     }
   }, [])
